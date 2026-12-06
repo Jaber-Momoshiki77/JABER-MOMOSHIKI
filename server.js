@@ -4,7 +4,7 @@ const fs = require("fs");
 const app = express();
 app.use(cors());
 app.use(express.json());
-
+app.use(express.json());
 const FILE = "requests.json";
 const CHAT = "chat.json";
 const PASS = process.env.ADMIN_PASS || "change-me";
@@ -98,4 +98,31 @@ app.post("/members", auth, (req, res) => {
 app.post("/members/delete", auth, (req, res) => {
   fs.writeFileSync(MEM, JSON.stringify(read(MEM).filter((x) => x.k !== req.body.k)));
   res.json({ ok: true });
+});
+app.use(express.json({ limit: "3mb" }));
+const nRead = async () => typeof col !== "undefined" ? read("news") : read("news.json");
+const nWrite = async (d) => typeof col !== "undefined" ? write("news", d) : fs.writeFileSync("news.json", JSON.stringify(d));
+
+app.get("/news", async (req, res) => {
+  try { res.json((await nRead()).slice().reverse()); } catch (e) { res.status(500).end(); }
+});
+
+app.post("/news", auth, async (req, res) => {
+  try {
+    const b = req.body;
+    const title = String(b.title || "").trim().slice(0, 100);
+    const text = String(b.text || "").trim().slice(0, 1000);
+    const img = String(b.img || "");
+    if (!title) return res.status(400).end();
+    if (img && (!img.startsWith("data:image/") || img.length > 700000)) return res.status(400).end();
+    const n = await nRead();
+    n.push({ id: String(Date.now()), kind: b.kind === "event" ? "event" : "news", title, text, img, t: Date.now() });
+    await nWrite(n.slice(-30));
+    res.json({ ok: true });
+  } catch (e) { res.status(500).end(); }
+});
+
+app.post("/news/delete", auth, async (req, res) => {
+  try { await nWrite((await nRead()).filter((x) => x.id !== req.body.id)); res.json({ ok: true }); }
+  catch (e) { res.status(500).end(); }
 });
