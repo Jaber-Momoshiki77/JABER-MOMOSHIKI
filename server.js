@@ -64,3 +64,34 @@ app.post("/chat", (req, res) => {
 });
 
 app.listen(process.env.PORT || 3000);
+const MEM = "members.json";
+app.get("/members", (req, res) => {
+  const leader = req.headers["x-pass"] === PASS;
+  res.json(read(MEM).map((m) => leader ? m : { ...m, gid: undefined }));
+});
+app.post("/members", auth, (req, res) => {
+  const b = req.body, gid = clean(b.gid), name = clean(b.name);
+  if (!gid || !name) return res.status(400).end();
+  const num = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+  const rec = {
+    k: b.k || String(Date.now()), gid, name, game: clean(b.game),
+    level: num(b.level, 100) || 1,
+    rank: ["S", "S+", "SS", "SS+"].includes(b.rank) ? b.rank : "S",
+    support: num(b.support, 300), power: num(b.power, 1e9),
+    main: String(b.main || "").trim().slice(0, 80),
+  };
+  const m = read(MEM);
+  const i = m.findIndex((x) => x.k === rec.k);
+  if (i >= 0) m[i] = rec;
+  else {
+    if (m.length >= 20) return res.status(400).json({ error: "full" });
+    if (m.some((x) => x.gid === gid)) return res.status(409).json({ error: "dup" });
+    m.push(rec);
+  }
+  fs.writeFileSync(MEM, JSON.stringify(m));
+  res.json({ ok: true });
+});
+app.post("/members/delete", auth, (req, res) => {
+  fs.writeFileSync(MEM, JSON.stringify(read(MEM).filter((x) => x.k !== req.body.k)));
+  res.json({ ok: true });
+});
