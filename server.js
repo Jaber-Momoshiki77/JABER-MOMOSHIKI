@@ -26,9 +26,9 @@ app.post("/login", (req, res) => {
   const d = load();
   const r = d.find((x) => x.id === id);
   if (!r) {
-    d.push({ id, name, status: "pending" });
+    d.push({ id, name, status: "approved" });
     save(d);
-    return res.json({ status: "new" });
+    return res.json({ status: "approved", name });
   }
   if (r.name.toLowerCase() !== name.toLowerCase())
     return res.json({ status: "mismatch" });
