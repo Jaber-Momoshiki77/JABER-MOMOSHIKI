@@ -157,10 +157,9 @@ const rdP = () => { try { return read(PTS) || []; } catch (e) { return []; } };
 const day = (o = 0) => new Date(Date.now() + 3*3600e3 - o*864e5).toISOString().slice(0, 10);
 
 app.get("/points/:gid", (req, res) => {
-  const r = rdP().find((x) => x.gid === req.params.gid);
-  res.json(r || { points: 0, streak: 0, last: "" });
+  const r = rdP().find((x) => x.gid === req.params.gid) || { points: 0, streak: 0, last: "" };
+  res.json({ points: r.points, streak: r.streak, last: r.last, can: r.last !== day() });
 });
-
 app.post("/claim", (req, res) => {
   const gid = clean(req.body.gid);
   if (!gid) return res.status(400).end();
@@ -174,5 +173,17 @@ app.post("/claim", (req, res) => {
   r.last = day();
   write(PTS, p);
   res.json({ ok: true, points: r.points, streak: r.streak });
+});
+app.post("/grant", auth, (req, res) => {
+  const gid = clean(req.body.gid);
+  const n = Math.max(-1200, Math.min(1200, parseInt(req.body.points, 10) || 0));
+  if (!gid || !n) return res.status(400).end();
+  if (!read(MEM).some((x) => x.gid === gid)) return res.status(404).json({ error: "no_member" });
+  const p = rdP();
+  let r = p.find((x) => x.gid === gid);
+  if (!r) { r = { gid, points: 0, last: "", streak: 0 }; p.push(r); }
+  r.points = Math.max(0, Math.min(1200, r.points + n));
+  write(PTS, p);
+  res.json({ ok: true, points: r.points });
 });
 app.listen(process.env.PORT || 3000);
