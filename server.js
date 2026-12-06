@@ -70,6 +70,8 @@ app.get("/members", (req, res) => {
   res.json(read(MEM).map((m) => leader ? m : { ...m, gid: undefined }));
 });
 app.post("/members", auth, (req, res) => {
+  main: String(b.main || "").trim().slice(0, 80),
+    lead: !!b.lead,
   support: num(b.support, 300), power: num(b.power, 1e9),
     hyper: num(b.hyper, 999), srank: ["S", "S+", "SS"].includes(b.srank) ? b.srank : "", sscore: num(b.sscore, 1e9),
   const b = req.body, gid = clean(b.gid), name = clean(b.name);
