@@ -124,13 +124,11 @@ app.post("/news", auth, (req, res) => {
   write(NEWS, n.slice(-30));
   res.json({ ok: true });
 });
-
 app.post("/news/delete", auth, (req, res) => {
   write(NEWS, read(NEWS).filter((x) => x.id !== req.body.id));
   res.json({ ok: true });
 });
 
-app.listen(process.env.PORT || 3000);
 // ===== القواعد =====
 const fsR = require("fs"), pathR = require("path");
 const RULESF = pathR.join(__dirname, "rules.json");
@@ -154,3 +152,4 @@ app.post("/rules", auth, (req, res) => {
   fsR.writeFileSync(RULESF, JSON.stringify(d));
   res.json({ ok: true, ver: d.ver });
 });
+app.listen(process.env.PORT || 3000);
