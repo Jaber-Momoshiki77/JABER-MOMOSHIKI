@@ -131,3 +131,26 @@ app.post("/news/delete", auth, (req, res) => {
 });
 
 app.listen(process.env.PORT || 3000);
+// ===== القواعد =====
+const fsR = require("fs"), pathR = require("path");
+const RULESF = pathR.join(__dirname, "rules.json");
+
+app.get("/rules", (req, res) => {
+  try { res.json(JSON.parse(fsR.readFileSync(RULESF, "utf8"))); }
+  catch (e) { res.json({}); }
+});
+
+app.post("/rules", auth, (req, res) => {
+  const b = req.body || {};
+  const t = (v, n) => String(v || "").slice(0, n);
+  let old = {};
+  try { old = JSON.parse(fsR.readFileSync(RULESF, "utf8")); } catch (e) {}
+  const d = {
+    rules: t(b.rules, 6000),
+    guide: t(b.guide, 6000),
+    faq: t(b.faq, 4000),
+    ver: b.reset ? String(Date.now()) : String(old.ver || "1"),
+  };
+  fsR.writeFileSync(RULESF, JSON.stringify(d));
+  res.json({ ok: true, ver: d.ver });
+});
