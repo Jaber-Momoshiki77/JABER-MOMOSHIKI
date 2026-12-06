@@ -153,3 +153,26 @@ app.post("/rules", auth, (req, res) => {
   res.json({ ok: true, ver: d.ver });
 });
 app.listen(process.env.PORT || 3000);
+const PTS = String(MEM).replace(/[^\/\\]*$/, "points.json");
+const rdP = () => { try { return read(PTS) || []; } catch (e) { return []; } };
+const day = (o = 0) => new Date(Date.now() + 3*3600e3 - o*864e5).toISOString().slice(0, 10);
+
+app.get("/points/:gid", (req, res) => {
+  const r = rdP().find((x) => x.gid === req.params.gid);
+  res.json(r || { points: 0, streak: 0, last: "" });
+});
+
+app.post("/claim", (req, res) => {
+  const gid = clean(req.body.gid);
+  if (!gid) return res.status(400).end();
+  if (!read(MEM).some((x) => x.gid === gid)) return res.status(403).json({ error: "not_member" });
+  const p = rdP();
+  let r = p.find((x) => x.gid === gid);
+  if (!r) { r = { gid, points: 0, last: "", streak: 0 }; p.push(r); }
+  if (r.last === day()) return res.status(409).json({ error: "already" });
+  r.streak = r.last === day(1) ? r.streak + 1 : 1;
+  r.points = Math.min(1200, r.points + 100);
+  r.last = day();
+  write(PTS, p);
+  res.json({ ok: true, points: r.points, streak: r.streak });
+});
