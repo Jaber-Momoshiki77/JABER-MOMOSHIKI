@@ -186,4 +186,57 @@ app.post("/grant", auth, (req, res) => {
   write(PTS, p);
   res.json({ ok: true, points: r.points });
 });
+const CARDS = String(MEM).replace(/[^\/\\]*$/, "cards.json");
+const RAR = ["SSS", "SS", "S", "A", "B", "C"];
+const rdC = () => { try { return read(CARDS) || []; } catch (e) { return []; } };
+
+app.get("/cards", (req, res) => {
+  const g = clean(req.query.gid);
+  res.json(rdC().map((c) => ({
+    id: c.id, name: c.name, rarity: c.rarity, owner: c.owner || "", t: c.t,
+    mine: !!g && c.og === g,
+  })));
+});
+
+app.get("/cards/img/:id", (req, res) => {
+  const c = rdC().find((x) => x.id === req.params.id);
+  const m = c && /^data:(image\/[a-z+.-]+);base64,(.+)$/i.exec(c.img || "");
+  if (!m) return res.status(404).end();
+  res.set("Content-Type", m[1]);
+  res.set("Cache-Control", "public, max-age=86400");
+  res.send(Buffer.from(m[2], "base64"));
+});
+
+app.post("/cards", (req, res) => {
+  const b = req.body || {};
+  const leader = req.headers["x-pass"] === PASS;
+  let owner = "Jaber Momoshiki", og = "leader";
+  if (!leader) {
+    const gid = clean(b.gid);
+    const m = gid && read(MEM).find((x) => x.gid === gid);
+    if (!m) return res.status(403).json({ error: "not_member" });
+    owner = m.name; og = gid;
+  }
+  const name = clean(b.name);
+  const rarity = RAR.includes(b.rarity) ? b.rarity : "C";
+  const img = String(b.img || "");
+  if (!name || !img.startsWith("data:image/") || img.length > 700000) return res.status(400).end();
+  const c = rdC();
+  if (c.length >= 99) return res.status(400).json({ error: "full" });
+  if (!leader && c.filter((x) => x.og === og).length >= 15) return res.status(400).json({ error: "limit" });
+  c.push({ id: String(Date.now()), name, rarity, img, owner, og, t: Date.now() });
+  write(CARDS, c);
+  res.json({ ok: true });
+});
+
+app.post("/cards/delete", (req, res) => {
+  const leader = req.headers["x-pass"] === PASS;
+  const gid = clean(req.body.gid);
+  const c = rdC();
+  const t = c.find((x) => x.id === req.body.id);
+  if (!t) return res.status(404).end();
+  if (!leader && (!gid || t.og !== gid)) return res.status(403).end();
+  write(CARDS, c.filter((x) => x.id !== t.id));
+  res.json({ ok: true });
+});
 app.listen(process.env.PORT || 3000);
