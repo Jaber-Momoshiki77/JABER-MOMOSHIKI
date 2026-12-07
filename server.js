@@ -187,7 +187,7 @@ app.post("/grant", auth, (req, res) => {
   res.json({ ok: true, points: r.points });
 });
 const CARDS = String(MEM).replace(/[^\/\\]*$/, "cards.json");
-const RAR = ["SSS", "SS", "S", "A", "B", "C"];
+const RAR = ["UR","SSS","SS","S","A","B","C"];
 const rdC = () => { try { return read(CARDS) || []; } catch (e) { return []; } };
 
 app.get("/cards", (req, res) => {
