@@ -239,4 +239,6 @@ app.post("/cards/delete", (req, res) => {
   write(CARDS, c.filter((x) => x.id !== t.id));
   res.json({ ok: true });
 });
+app.get("/music.m4a", (req, res) =>
+  res.sendFile(require("path").join(__dirname, "RapDragonballsonGoku.m4a")));
 app.listen(process.env.PORT || 3000);
